@@ -14,7 +14,7 @@ export class Building {
         const screenY = this.y - camera.y;
         
         // Use the actual player position (center of screen) as perspective origin
-        const playerX = camera.x; // Camera already follows player
+        const playerX = camera.x;
         const playerY = camera.y;
         
         // Distance from player to building
@@ -32,37 +32,39 @@ export class Building {
         
         // Perspective intensity based on distance
         const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-        const perspectiveScale = isInside ? 0 : Math.min(0.5, distance * 0.001);
+        const perspectiveScale = isInside ? 0 : Math.min(0.3, distance * 0.0008);
         
         // Calculate roof offset based on player position
         const roofOffsetX = deltaX * perspectiveScale;
         const roofOffsetY = deltaY * perspectiveScale;
         
-        // Calculate wall heights based on perspective
-        const frontHeight = this.height * (1 + (deltaY / distance) * perspectiveScale * 10);
-        const backHeight = this.height * (1 - (deltaY / distance) * perspectiveScale * 10);
+        // Calculate corner positions for the roof
+        const roofLeft = screenX + roofOffsetX;
+        const roofTop = screenY - this.height + roofOffsetY;
+        const roofRight = screenX + this.width + roofOffsetX;
+        const roofBottom = screenY + this.depth - this.height + roofOffsetY;
         
         // Draw building base (floor)
         ctx.fillStyle = '#111';
         ctx.fillRect(screenX, screenY, this.width, this.depth);
         
-        // Draw front wall (dynamic height)
-        const wallGradient = ctx.createLinearGradient(screenX, screenY - frontHeight, screenX, screenY);
+        // Draw front wall - connects bottom-front to top-front corners
+        const wallGradient = ctx.createLinearGradient(screenX, screenY - this.height, screenX, screenY);
         wallGradient.addColorStop(0, this.colors.walls);
         wallGradient.addColorStop(1, this.colors.accent);
         
         ctx.fillStyle = wallGradient;
         ctx.beginPath();
-        ctx.moveTo(screenX, screenY);
-        ctx.lineTo(screenX + this.width, screenY);
-        ctx.lineTo(screenX + this.width + roofOffsetX, screenY - frontHeight + roofOffsetY);
-        ctx.lineTo(screenX + roofOffsetX, screenY - frontHeight + roofOffsetY);
+        ctx.moveTo(screenX, screenY); // Bottom-left front
+        ctx.lineTo(screenX + this.width, screenY); // Bottom-right front
+        ctx.lineTo(roofRight, roofTop); // Top-right front
+        ctx.lineTo(roofLeft, roofTop); // Top-left front
         ctx.closePath();
         ctx.fill();
         
-        // Draw side wall (dynamic height)
+        // Draw side wall - connects bottom-right to top-right corners
         const sideGradient = ctx.createLinearGradient(
-            screenX + this.width, screenY - backHeight,
+            screenX + this.width, screenY - this.height,
             screenX + this.width, screenY
         );
         sideGradient.addColorStop(0, this.colors.accent);
@@ -70,20 +72,40 @@ export class Building {
         
         ctx.fillStyle = sideGradient;
         ctx.beginPath();
-        ctx.moveTo(screenX + this.width, screenY);
-        ctx.lineTo(screenX + this.width, screenY + this.depth);
-        ctx.lineTo(screenX + this.width + roofOffsetX, screenY + this.depth - backHeight + roofOffsetY);
-        ctx.lineTo(screenX + this.width + roofOffsetX, screenY - frontHeight + roofOffsetY);
+        ctx.moveTo(screenX + this.width, screenY); // Bottom-right front
+        ctx.lineTo(screenX + this.width, screenY + this.depth); // Bottom-right back
+        ctx.lineTo(roofRight, roofBottom); // Top-right back
+        ctx.lineTo(roofRight, roofTop); // Top-right front
         ctx.closePath();
         ctx.fill();
         
-        // Draw roof (moves based on perspective)
+        // Draw back wall - connects bottom-back to top-back corners
+        ctx.fillStyle = this.colors.walls;
+        ctx.beginPath();
+        ctx.moveTo(screenX, screenY + this.depth); // Bottom-left back
+        ctx.lineTo(screenX + this.width, screenY + this.depth); // Bottom-right back
+        ctx.lineTo(roofRight, roofBottom); // Top-right back
+        ctx.lineTo(roofLeft, roofBottom); // Top-left back
+        ctx.closePath();
+        ctx.fill();
+        
+        // Draw remaining side wall - connects bottom-left to top-left corners
+        ctx.fillStyle = this.colors.accent;
+        ctx.beginPath();
+        ctx.moveTo(screenX, screenY); // Bottom-left front
+        ctx.lineTo(screenX, screenY + this.depth); // Bottom-left back
+        ctx.lineTo(roofLeft, roofBottom); // Top-left back
+        ctx.lineTo(roofLeft, roofTop); // Top-left front
+        ctx.closePath();
+        ctx.fill();
+        
+        // Draw roof - always rectangular
         ctx.fillStyle = this.colors.roof;
         ctx.beginPath();
-        ctx.moveTo(screenX + roofOffsetX, screenY - frontHeight + roofOffsetY);
-        ctx.lineTo(screenX + this.width + roofOffsetX, screenY - frontHeight + roofOffsetY);
-        ctx.lineTo(screenX + this.width + roofOffsetX, screenY + this.depth - backHeight + roofOffsetY);
-        ctx.lineTo(screenX + roofOffsetX, screenY + this.depth - backHeight + roofOffsetY);
+        ctx.moveTo(roofLeft, roofTop);
+        ctx.lineTo(roofRight, roofTop);
+        ctx.lineTo(roofRight, roofBottom);
+        ctx.lineTo(roofLeft, roofBottom);
         ctx.closePath();
         ctx.fill();
         
@@ -94,6 +116,8 @@ export class Building {
         ctx.moveTo(screenX, screenY);
         ctx.lineTo(screenX + this.width, screenY);
         ctx.lineTo(screenX + this.width, screenY + this.depth);
+        ctx.lineTo(screenX, screenY + this.depth);
+        ctx.closePath();
         ctx.stroke();
         
         // Windows
