@@ -13,28 +13,28 @@ export class Building {
         const screenX = this.x - camera.x;
         const screenY = this.y - camera.y;
         
-        // Use the camera position directly as the perspective origin
-        const playerWorldX = camera.x;
-        const playerWorldY = camera.y;
+        // Use the center of screen as perspective origin
+        const perspectiveOriginX = camera.width / 2;
+        const perspectiveOriginY = camera.height / 2;
         
-        // Distance from player to building center
-        const buildingCenterX = this.x + this.width / 2;
-        const buildingCenterY = this.y + this.depth / 2;
+        // Calculate distance from screen center to building
+        const buildingScreenCenterX = screenX + this.width / 2;
+        const buildingScreenCenterY = screenY + this.depth / 2;
         
-        const deltaX = buildingCenterX - playerWorldX;
-        const deltaY = buildingCenterY - playerWorldY;
+        const deltaX = buildingScreenCenterX - perspectiveOriginX;
+        const deltaY = buildingScreenCenterY - perspectiveOriginY;
         
         // Check if player is inside building footprint
-        const isInside = playerWorldX >= this.x && 
-                        playerWorldX <= this.x + this.width && 
-                        playerWorldY >= this.y && 
-                        playerWorldY <= this.y + this.depth;
+        const isInside = camera.x >= this.x && 
+                        camera.x <= this.x + this.width && 
+                        camera.y >= this.y && 
+                        camera.y <= this.y + this.depth;
         
         // Perspective intensity based on distance
         const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
         const perspectiveScale = isInside ? 0 : Math.min(0.3, distance * 0.0008);
         
-        // Calculate roof offset based on player position
+        // Calculate roof offset based on screen center
         const roofOffsetX = deltaX * perspectiveScale;
         const roofOffsetY = deltaY * perspectiveScale;
         
