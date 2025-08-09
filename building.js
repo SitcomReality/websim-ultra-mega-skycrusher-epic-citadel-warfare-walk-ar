@@ -13,8 +13,8 @@ export class Building {
         const screenX = this.x - camera.x;
         const screenY = this.y - camera.y;
         
-        // Calculate perspective based on player position
-        const playerX = camera.x;
+        // Use the actual player position (center of screen) as perspective origin
+        const playerX = camera.x; // Camera already follows player
         const playerY = camera.y;
         
         // Distance from player to building
@@ -34,7 +34,7 @@ export class Building {
         const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
         const perspectiveScale = isInside ? 0 : Math.min(0.5, distance * 0.001);
         
-        // Calculate roof offset
+        // Calculate roof offset based on player position
         const roofOffsetX = deltaX * perspectiveScale;
         const roofOffsetY = deltaY * perspectiveScale;
         
