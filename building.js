@@ -13,7 +13,7 @@ export class Building {
         const screenX = this.x - camera.x;
         const screenY = this.y - camera.y;
         
-        // Use the actual player position (center of screen) as perspective origin
+        // Use the actual camera position (player position) for perspective
         const playerX = camera.x;
         const playerY = camera.y;
         
@@ -21,8 +21,8 @@ export class Building {
         const buildingCenterX = this.x + this.width / 2;
         const buildingCenterY = this.y + this.depth / 2;
         
-        const deltaX = playerX - buildingCenterX;
-        const deltaY = playerY - buildingCenterY;
+        const deltaX = buildingCenterX - playerX;
+        const deltaY = buildingCenterY - playerY;
         
         // Check if player is inside building footprint
         const isInside = playerX >= this.x && 
@@ -35,8 +35,8 @@ export class Building {
         const perspectiveScale = isInside ? 0 : Math.min(0.3, distance * 0.0008);
         
         // Calculate roof offset based on player position
-        const roofOffsetX = deltaX * perspectiveScale;
-        const roofOffsetY = deltaY * perspectiveScale;
+        const roofOffsetX = -deltaX * perspectiveScale;
+        const roofOffsetY = -deltaY * perspectiveScale;
         
         // Calculate corner positions for the roof
         const roofLeft = screenX + roofOffsetX;
