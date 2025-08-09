@@ -13,22 +13,34 @@ export class Building {
         const screenX = this.x - camera.x;
         const screenY = this.y - camera.y;
         
-        // Calculate perspective offset based on camera position
-        const perspectiveScale = 0.3; // How much the roof moves
+        // Calculate perspective based on player position
+        const playerX = camera.x;
+        const playerY = camera.y;
         
-        // Calculate offset based on camera position relative to building center
+        // Distance from player to building
         const buildingCenterX = this.x + this.width / 2;
         const buildingCenterY = this.y + this.depth / 2;
         
-        const deltaX = camera.x - buildingCenterX;
-        const deltaY = camera.y - buildingCenterY;
+        const deltaX = playerX - buildingCenterX;
+        const deltaY = playerY - buildingCenterY;
         
-        const perspectiveX = deltaX * perspectiveScale;
-        const perspectiveY = deltaY * perspectiveScale;
+        // Check if player is inside building footprint
+        const isInside = playerX >= this.x && 
+                        playerX <= this.x + this.width && 
+                        playerY >= this.y && 
+                        playerY <= this.y + this.depth;
+        
+        // Perspective intensity based on distance
+        const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+        const perspectiveScale = isInside ? 0 : Math.min(0.5, distance * 0.001);
+        
+        // Calculate roof offset
+        const roofOffsetX = deltaX * perspectiveScale;
+        const roofOffsetY = deltaY * perspectiveScale;
         
         // Calculate wall heights based on perspective
-        const frontHeight = this.height * (1 + Math.min(0, deltaY * 0.001));
-        const backHeight = this.height * (1 - Math.max(0, deltaY * 0.001));
+        const frontHeight = this.height * (1 + (deltaY / distance) * perspectiveScale * 10);
+        const backHeight = this.height * (1 - (deltaY / distance) * perspectiveScale * 10);
         
         // Draw building base (floor)
         ctx.fillStyle = '#111';
@@ -43,8 +55,8 @@ export class Building {
         ctx.beginPath();
         ctx.moveTo(screenX, screenY);
         ctx.lineTo(screenX + this.width, screenY);
-        ctx.lineTo(screenX + this.width + perspectiveX, screenY - frontHeight + perspectiveY);
-        ctx.lineTo(screenX + perspectiveX, screenY - frontHeight + perspectiveY);
+        ctx.lineTo(screenX + this.width + roofOffsetX, screenY - frontHeight + roofOffsetY);
+        ctx.lineTo(screenX + roofOffsetX, screenY - frontHeight + roofOffsetY);
         ctx.closePath();
         ctx.fill();
         
@@ -60,18 +72,18 @@ export class Building {
         ctx.beginPath();
         ctx.moveTo(screenX + this.width, screenY);
         ctx.lineTo(screenX + this.width, screenY + this.depth);
-        ctx.lineTo(screenX + this.width + perspectiveX, screenY + this.depth - backHeight + perspectiveY);
-        ctx.lineTo(screenX + this.width + perspectiveX, screenY - frontHeight + perspectiveY);
+        ctx.lineTo(screenX + this.width + roofOffsetX, screenY + this.depth - backHeight + roofOffsetY);
+        ctx.lineTo(screenX + this.width + roofOffsetX, screenY - frontHeight + roofOffsetY);
         ctx.closePath();
         ctx.fill();
         
         // Draw roof (moves based on perspective)
         ctx.fillStyle = this.colors.roof;
         ctx.beginPath();
-        ctx.moveTo(screenX + perspectiveX, screenY - frontHeight + perspectiveY);
-        ctx.lineTo(screenX + this.width + perspectiveX, screenY - frontHeight + perspectiveY);
-        ctx.lineTo(screenX + this.width + perspectiveX, screenY + this.depth - backHeight + perspectiveY);
-        ctx.lineTo(screenX + perspectiveX, screenY + this.depth - backHeight + perspectiveY);
+        ctx.moveTo(screenX + roofOffsetX, screenY - frontHeight + roofOffsetY);
+        ctx.lineTo(screenX + this.width + roofOffsetX, screenY - frontHeight + roofOffsetY);
+        ctx.lineTo(screenX + this.width + roofOffsetX, screenY + this.depth - backHeight + roofOffsetY);
+        ctx.lineTo(screenX + roofOffsetX, screenY + this.depth - backHeight + roofOffsetY);
         ctx.closePath();
         ctx.fill();
         
@@ -85,10 +97,10 @@ export class Building {
         ctx.stroke();
         
         // Windows
-        this.renderWindows(ctx, screenX, screenY, perspectiveX, perspectiveY, deltaX, deltaY);
+        this.renderWindows(ctx, screenX, screenY, roofOffsetX, roofOffsetY, deltaX, deltaY);
     }
     
-    renderWindows(ctx, screenX, screenY, perspectiveX, perspectiveY, deltaX, deltaY) {
+    renderWindows(ctx, screenX, screenY, roofOffsetX, roofOffsetY, deltaX, deltaY) {
         const windowSize = 4;
         const windowGap = 12;
         const windowRows = Math.floor(this.height / windowGap);
@@ -96,14 +108,14 @@ export class Building {
         // Front windows
         for (let row = 0; row < windowRows; row++) {
             const wy = row * windowGap;
-            const windowY = screenY - wy + perspectiveY * (wy / this.height);
+            const windowY = screenY - wy + roofOffsetY * (wy / this.height);
             
             // Calculate visible windows based on camera angle
             const visibleWindows = Math.floor(this.width / windowGap) - 1;
             
             for (let col = 0; col < visibleWindows; col++) {
                 const wx = (col + 1) * windowGap;
-                const windowX = screenX + wx + perspectiveX * (wy / this.height);
+                const windowX = screenX + wx + roofOffsetX * (wy / this.height);
                 
                 // Only render windows facing the camera
                 if (Math.random() > 0.2) {
@@ -120,12 +132,12 @@ export class Building {
         
         for (let row = 0; row < sideWindowRows; row++) {
             const wy = row * windowGap;
-            const windowY = screenY - wy + perspectiveY * (wy / this.height);
+            const windowY = screenY - wy + roofOffsetY * (wy / this.height);
             
             for (let col = 0; col < sideWindows; col++) {
                 const wx = col * windowGap;
-                const windowX = screenX + this.width + perspectiveX * (wx / this.depth);
-                const adjustedY = screenY + wx - wy + perspectiveY * (wx / this.depth);
+                const windowX = screenX + this.width + roofOffsetX * (wx / this.depth);
+                const adjustedY = screenY + wx - wy + roofOffsetY * (wx / this.depth);
                 
                 if (Math.random() > 0.3) {
                     const brightness = Math.max(0.3, 1 - Math.abs(deltaX) * 0.001);
