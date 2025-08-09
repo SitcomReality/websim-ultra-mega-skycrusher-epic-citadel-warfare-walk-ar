@@ -13,32 +13,32 @@ export class Building {
         const screenX = this.x - camera.x;
         const screenY = this.y - camera.y;
         
-        // Use the actual camera position (player position) for perspective
-        const playerX = camera.x;
-        const playerY = camera.y;
+        // Use the camera position directly as the perspective origin
+        const playerWorldX = camera.x;
+        const playerWorldY = camera.y;
         
-        // Distance from player to building
+        // Distance from player to building center
         const buildingCenterX = this.x + this.width / 2;
         const buildingCenterY = this.y + this.depth / 2;
         
-        const deltaX = buildingCenterX - playerX;
-        const deltaY = buildingCenterY - playerY;
+        const deltaX = buildingCenterX - playerWorldX;
+        const deltaY = buildingCenterY - playerWorldY;
         
         // Check if player is inside building footprint
-        const isInside = playerX >= this.x && 
-                        playerX <= this.x + this.width && 
-                        playerY >= this.y && 
-                        playerY <= this.y + this.depth;
+        const isInside = playerWorldX >= this.x && 
+                        playerWorldX <= this.x + this.width && 
+                        playerWorldY >= this.y && 
+                        playerWorldY <= this.y + this.depth;
         
         // Perspective intensity based on distance
         const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
         const perspectiveScale = isInside ? 0 : Math.min(0.3, distance * 0.0008);
         
         // Calculate roof offset based on player position
-        const roofOffsetX = -deltaX * perspectiveScale;
-        const roofOffsetY = -deltaY * perspectiveScale;
+        const roofOffsetX = deltaX * perspectiveScale;
+        const roofOffsetY = deltaY * perspectiveScale;
         
-        // Calculate corner positions for the roof
+        // Calculate corner positions for the roof (use screen coordinates)
         const roofLeft = screenX + roofOffsetX;
         const roofTop = screenY - this.height + roofOffsetY;
         const roofRight = screenX + this.width + roofOffsetX;
