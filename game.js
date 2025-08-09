@@ -46,30 +46,31 @@ class Game {
     render() {
         // Draw gradient sky
         const gradient = this.ctx.createLinearGradient(0, 0, 0, this.height);
-        gradient.addColorStop(0, '#1a1a2e');
-        gradient.addColorStop(0.5, '#16213e');
+        gradient.addColorStop(0, '#0a0a0a');
+        gradient.addColorStop(0.3, '#1a1a2e');
+        gradient.addColorStop(0.7, '#16213e');
         gradient.addColorStop(1, '#0f0f1e');
         this.ctx.fillStyle = gradient;
         this.ctx.fillRect(0, 0, this.width, this.height);
         
-        // Add fog effect
+        // Add atmospheric fog
         this.ctx.save();
         const fogGradient = this.ctx.createRadialGradient(
             this.width/2, this.height/2, 0,
-            this.width/2, this.height/2, Math.max(this.width, this.height)
+            this.width/2, this.height/2, Math.max(this.width, this.height) * 0.8
         );
         fogGradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        fogGradient.addColorStop(0.7, 'rgba(0, 0, 0, 0.3)');
-        fogGradient.addColorStop(1, 'rgba(0, 0, 0, 0.8)');
+        fogGradient.addColorStop(0.5, 'rgba(0, 0, 0, 0.4)');
+        fogGradient.addColorStop(1, 'rgba(0, 0, 0, 0.9)');
         this.ctx.fillStyle = fogGradient;
         this.ctx.fillRect(0, 0, this.width, this.height);
         
         this.camera.applyTransform(this.ctx);
         
-        // Draw ground grid
-        this.ctx.strokeStyle = 'rgba(255, 0, 64, 0.1)';
+        // Draw ground with subtle grid
+        this.ctx.strokeStyle = 'rgba(255, 0, 64, 0.05)';
         this.ctx.lineWidth = 1;
-        const gridSize = 100;
+        const gridSize = 200;
         const startX = Math.floor((this.camera.x - this.width/2) / gridSize) * gridSize;
         const startY = Math.floor((this.camera.y - this.height/2) / gridSize) * gridSize;
         
@@ -95,7 +96,12 @@ class Game {
             this.height * 2
         );
         
-        visibleBuildings.sort((a, b) => a.sortOrder - b.sortOrder);
+        // Sort by distance from camera for proper depth
+        visibleBuildings.sort((a, b) => {
+            const distA = Math.abs(a.x + a.width/2 - this.camera.x) + Math.abs(a.y + a.depth/2 - this.camera.y);
+            const distB = Math.abs(b.x + b.width/2 - this.camera.x) + Math.abs(b.y + b.depth/2 - this.camera.y);
+            return distB - distA;
+        });
         
         visibleBuildings.forEach(building => {
             building.render(this.ctx, this.camera);
