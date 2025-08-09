@@ -18,7 +18,8 @@ class Game {
         this.buildings = new BuildingManager();
         this.input = new InputManager(this.canvas);
         
-        this.buildings.generateCity(50, 5000, 5000);
+        // Generate 200 buildings to ensure we see them immediately
+        this.buildings.generateCity(200, 5000, 5000);
         
         this.lastTime = 0;
         this.init();
